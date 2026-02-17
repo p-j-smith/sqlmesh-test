@@ -1,0 +1,42 @@
+volumes:
+  ducklake-postgres-data:
+
+networks:
+  ducklake-net:
+    name: ducklake-net
+
+services:
+  postgres:
+    build:
+      context: ./
+      dockerfile: ./postgres/Dockerfile
+    container_name: ducklake-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGTZ: ${TZ:-Europe/London}
+      TZ: Europe/London
+      POSTGRES_INITDB_ARGS: "--locale=en_GB.UTF-8 --encoding=UTF8"
+      DUCKLAKE_DB_USER: ${DUCKLAKE_DB_USER}
+      DUCKLAKE_DB_PASSWORD: ${DUCKLAKE_DB_PASSWORD}
+      DUCKLAKE_DB_NAME: ${DUCKLAKE_DB_NAME}
+    ports:
+      - "${POSTGRES_EXPOSED_PORT}:${POSTGRES_PORT}"
+    volumes:
+      - ducklake-postgres-data:/var/lib/postgresql/18/docker
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-U",
+          "${DUCKLAKE_DB_USER}",
+          "--dbname",
+          "${DUCKLAKE_DB_NAME}",
+        ]
+      interval: 10s
+      timeout: 30s
+      retries: 5
+    networks:
+      - ducklake-net
+    restart: unless-stopped
